@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自定义数据抓取器 - 配置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <!-- ==================== 顶部导航 ==================== -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-icon">🕷️</span>
+        <span class="brand-text">数据抓取器</span>
+      </div>
+      <div class="topbar-tabs" id="navTabs">
+        <button class="nav-tab active" data-tab="config">🎯 页面配置</button>
+        <button class="nav-tab" data-tab="crawlHistory">📋 抓取历史</button>
+        <button class="nav-tab" data-tab="captureHistory">📡 捕获记录</button>
+      </div>
+      <div class="topbar-actions">
+        <label class="switch-label compact">
+          <input type="checkbox" id="enabled" checked>
+          <span class="switch"></span> 启用
+        </label>
+        <button id="globalConfigBtn" class="btn btn-sm btn-outline">⚙ 全局</button>
+        <button id="runNowBtn" class="btn btn-sm btn-secondary">▶ 立即执行</button>
+        <span id="crawlStatus" class="crawl-status idle">⏸ 待机</span>
+        <span id="countdown" class="countdown">--:--</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== 主内容区 ==================== -->
+  <main class="main-content">
+
+    <!-- Tab 1: 页面配置（左侧分组 + 右侧页面） -->
+    <section class="tab-panel active" id="panel-config">
+      <div class="layout-2col">
+
+        <!-- 左侧：分组列表 -->
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <h3>分组</h3>
+          </div>
+          <div class="group-list" id="groupList">
+            <!-- JS 动态生成 -->
+          </div>
+          <button id="addGroupBtn" class="btn btn-sm btn-outline btn-block">+ 新建分组</button>
+        </aside>
+
+        <!-- 右侧：当前分组的页面列表 -->
+        <div class="content-area">
+          <form id="optionsForm">
+            <div class="panel-header">
+              <h2 id="currentGroupTitle"><span class="title-dot c1"></span> <span id="groupNameLabel" class="group-name-label" title="点击修改分组名称">目标页面</span> <span id="groupCountdown" class="group-countdown">--:--</span></h2>
+              <div class="panel-header-actions">
+                <label class="switch-label compact" style="margin-right:4px;">
+                  <input type="checkbox" id="groupEnabled">
+                  <span class="switch"></span> 启用
+                </label>
+                <label style="font-size:12px;color:var(--gray-500);display:flex;align-items:center;gap:4px;white-space:nowrap;">
+                  间隔 <input type="number" id="groupInterval" min="1" max="1440" step="1" style="width:56px;text-align:center;"> 分钟
+                </label>
+                <button type="submit" class="btn btn-sm btn-primary">💾 保存配置</button>
+                <button type="button" id="addTargetBtn" class="btn btn-sm btn-primary">+ 添加页面</button>
+              </div>
+            </div>
+            <p class="section-desc">按序号顺序执行抓取，结果按 apiCode 组装后推送到下方地址。</p>
+
+            <div class="push-url-bar">
+              <label>📡 推送地址</label>
+              <input type="url" id="groupPushUrl" placeholder="https://your-server.com/api/collect" autocomplete="off">
+              <span class="hint">该分组所有页面捕获结果组装后 POST 到此地址。留空则不推送。</span>
+            </div>
+
+            <!-- 组装预览 -->
+            <div class="assembly-preview" id="assemblyPreview" style="display:none;">
+              <div class="assembly-header" id="assemblyToggle" style="cursor:pointer;">
+                <span>📦 推送数据预览</span>
+                <div>
+                  <button class="btn btn-sm btn-outline" id="collapseAssemblyBtn" style="margin-right:6px;">收起</button>
+                  <button class="btn btn-sm btn-outline" id="clearAssemblyBtn">清空</button>
+                </div>
+              </div>
+              <pre id="assemblyContent" class="assembly-content"></pre>
+            </div>
+
+            <div id="targetsList"></div>
+            <div id="targetsEmpty" class="empty-state" style="display:none;">
+              📭 暂无页面，点击"+ 添加页面"
+            </div>
+          </form>
+          <div id="statusMessage" class="status-message"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Tab 2: 抓取历史 -->
+    <section class="tab-panel" id="panel-crawlHistory">
+      <div class="panel-header">
+        <h2>📋 抓取执行历史</h2>
+        <div class="panel-header-actions">
+          <span id="crawlHistoryCount" class="badge">0 条记录</span>
+          <button id="refreshCrawlHistory" class="btn btn-sm btn-secondary">🔄 刷新</button>
+          <button id="clearCrawlHistory" class="btn btn-sm btn-outline">🗑 清空</button>
+        </div>
+      </div>
+      <div id="crawlHistoryTable" class="history-table-wrap">
+        <div class="empty-state">暂无抓取记录。</div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 捕获记录 -->
+    <section class="tab-panel" id="panel-captureHistory">
+      <div class="panel-header">
+        <h2>📡 数据捕获记录</h2>
+        <div class="panel-header-actions">
+          <span id="captureHistoryCount" class="badge">0 条记录</span>
+          <button id="refreshCaptureHistory" class="btn btn-sm btn-secondary">🔄 刷新</button>
+          <button id="clearCaptureHistory" class="btn btn-sm btn-outline">🗑 清空</button>
+        </div>
+      </div>
+      <div id="captureHistoryTable" class="history-table-wrap">
+        <div class="empty-state">暂无捕获记录。</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 全局配置弹窗 ==================== -->
+  <div class="modal-overlay" id="globalConfigModal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ 全局配置</h2>
+        <button class="btn-icon modal-close" id="closeModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group inline">
+          <label class="switch-label">
+            <input type="checkbox" id="openInBackground" checked>
+            <span class="switch"></span> 后台打开标签页
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="modalSaveBtn" class="btn btn-primary">💾 保存并关闭</button>
+        <button id="modalResetBtn" class="btn btn-outline">🔄 恢复默认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 结果查看弹窗 ==================== -->
+  <div class="modal-overlay" id="resultModal" style="display:none;">
+    <div class="modal" style="width:700px;max-width:95vw;">
+      <div class="modal-header">
+        <h2 id="resultModalTitle">📄 捕获结果</h2>
+        <button class="btn-icon modal-close" id="closeResultModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre class="response-body-pre" id="resultModalContent" style="max-height:500px;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 模板 ==================== -->
+  <template id="targetRowTemplate">
+    <div class="target-row" data-target-id="">
+      <div class="target-row-header">
+        <span class="target-index"></span>
+        <input type="text" class="target-label" placeholder="页面名称" maxlength="50">
+        <button type="button" class="btn-test" title="单独测试抓取此页面">▶</button>
+        <button type="button" class="btn-icon btn-toggle" title="展开/收起">▼</button>
+        <button type="button" class="btn-icon btn-delete" title="删除">✕</button>
+      </div>
+      <div class="target-row-body">
+        <div class="form-group">
+          <label>页面 URL <span class="required-mark">*</span></label>
+          <input type="url" class="target-url" placeholder="https://example.com/page" autocomplete="off" required>
+        </div>
+        <div class="api-list-label">API 配置</div>
+        <div class="api-list">
+          <!-- api-row 动态生成 -->
+        </div>
+        <button type="button" class="btn btn-sm btn-outline add-api-btn">+ 添加 API</button>
+
+        <!-- 参数来源（可选，非首页使用） -->
+        <div class="param-source-area">
+          <label class="switch-label compact">
+            <input type="checkbox" class="param-source-toggle"> 依赖前页参数
+          </label>
+          <div class="param-source-body collapsed">
+            <input type="text" class="param-source-apiCode" placeholder="来源 apiCode" autocomplete="off">
+            <input type="text" class="param-source-jsonPath" placeholder="JSONPath (如 value.list)" autocomplete="off">
+            <div class="param-hint-box">
+              <strong>💡 使用说明：</strong><br>
+              从前面页面捕获的 API 响应中，按 <strong>jsonPath</strong> 提取数据，赋值给变量 <strong><code>prev</code></strong>。<br>
+              URL 中用 <code>{<!-- -->{prev.字段}}</code> 占位符引用，例如 <code>?id={<!-- -->{prev.id}}</code>。<br>
+              提取出<strong>数组</strong> → 自动循环抓取（每个元素一次）。<br>
+              提取出<strong>标量</strong> → 抓取一次。<br>
+              <strong>嵌套数组</strong>（如 <code>matchList.subList</code>） → 自动展平后再循环。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="json-viewer.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据抓取器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        'Noto Sans SC', sans-serif;
+      font-size: 13px;
+      color: #1e293b;
+      background: #f8fafc;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .header h2 { font-size: 16px; margin-bottom: 4px; }
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .status-dot.running { background: #16a34a; }
+    .status-dot.stopped { background: #94a3b8; }
+
+    .info-section {
+      margin-bottom: 12px;
+    }
+    .info-section h3 {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .target-list {
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .target-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .target-item:hover { background: #f1f5f9; }
+    .target-num {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--primary, #4f46e5);
+      background: #e0e7ff;
+      width: 20px; height: 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .target-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .target-info .label {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .target-info .url {
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: monospace;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #64748b; }
+    .info-value {
+      color: #1e293b;
+      font-weight: 500;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .actions {
+      display: flex; gap: 8px; margin-top: 14px;
+    }
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: white;
+      color: #1e293b;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn.primary {
+      background: #4f46e5;
+      color: white;
+      border-color: #4f46e5;
+    }
+    .btn.primary:hover { background: #4338ca; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .footer {
+      text-align: center; margin-top: 10px;
+    }
+    .footer a {
+      color: #4f46e5;
+      text-decoration: none;
+      font-size: 11px;
+    }
+    .footer a:hover { text-decoration: underline; }
+
+    .empty-hint {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 11px;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>🕷️ 数据抓取器</h2>
+    <div class="status-line">
+      <span id="statusDot" class="status-dot stopped"></span>
+      <span id="statusText">状态未知</span>
+    </div>
+  </div>
+
+  <!-- 目标页面列表 -->
+  <div class="info-section">
+    <h3>🎯 目标页面 (<span id="targetCount">0</span>)</h3>
+    <div id="targetList" class="target-list">
+      <div class="empty-hint">暂无配置</div>
+    </div>
+  </div>
+
+  <!-- 全局信息 -->
+  <div class="info-section">
+    <h3>⚙️ 设置</h3>
+    <div class="info-row">
+      <span class="info-label">抓取间隔</span>
+      <span class="info-value" id="infoInterval">-</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">服务器</span>
+      <span class="info-value" id="infoServer">-</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="runNowBtn" class="btn primary">▶ 立即抓取</button>
+    <button id="openOptionsBtn" class="btn">⚙ 设置</button>
+  </div>
+
+  <div class="footer">
+    <a href="#" id="openOptionsLink">打开完整设置页面 →</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
